@@ -1,0 +1,59 @@
+name: AVIF 051
+on:
+  push:
+    paths: ['.github/workflows/pilot.yml']
+  workflow_dispatch:
+concurrency: avif-051
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: metinciris/gallery-051
+          ref: a3e4028e72c150e49b9a774665d7d58b7cd8590b
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: 'python -m pip install --only-binary=:all: Pillow==11.3.0'
+      - run: python -u convert.py
+      - name: Save AVIF tiles on the tiles branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b tiles site
+          git -C site config user.name github-actions
+          git -C site config user.email github-actions[bot]@users.noreply.github.com
+          git -C site remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          authgit(){ git -C site -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"; }
+          if authgit ls-remote --exit-code origin refs/heads/tiles; then
+            authgit fetch --depth=1 origin tiles
+            git -C site reset --mixed FETCH_HEAD
+          fi
+          git -C site add -A
+          git -C site commit -qm 'AVIF 051' || git -C site diff --cached --quiet
+          authgit push origin HEAD:refs/heads/tiles
+          rm -rf site/.git
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4
