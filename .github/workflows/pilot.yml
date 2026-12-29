@@ -1,4 +1,4 @@
-name: AVIF 051
+name: AVIF 051 Q70 444
 on:
   push:
     paths: ['.github/workflows/pilot.yml']
@@ -24,7 +24,16 @@ jobs:
         with:
           python-version: '3.13'
       - run: 'python -m pip install --only-binary=:all: Pillow==11.3.0'
-      - run: python -u convert.py
+      - uses: actions/checkout@v6
+        with:
+          ref: tiles
+          path: site
+          persist-credentials: false
+      - name: Keep the original Q40 pyramid
+        run: |
+          rm -rf site/.git site/q70
+          test "$(find site/slide_files -name '*.avif' | wc -l)" -eq 17242
+      - run: python -u q70.py
       - name: Save AVIF tiles on the tiles branch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -39,7 +48,7 @@ jobs:
             git -C site reset --mixed FETCH_HEAD
           fi
           git -C site add -A
-          git -C site commit -qm 'AVIF 051' || git -C site diff --cached --quiet
+          git -C site commit -qm 'Add Q70 444 comparison alongside Q40' || git -C site diff --cached --quiet
           authgit push origin HEAD:refs/heads/tiles
           rm -rf site/.git
       - uses: actions/upload-pages-artifact@v4
