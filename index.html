@@ -1,0 +1,36 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Radiküler kist · AVIF denemesi</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10171e;color:#eef6fa;font:15px system-ui;height:100dvh;display:flex;flex-direction:column}header,footer{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:10px 14px}strong{margin-right:auto}button{font:inherit;border:1px solid #587482;border-radius:7px;padding:7px 13px;color:inherit;background:#1a2c38;cursor:pointer}button[aria-pressed=true]{background:#78e3ce;color:#102935}#slide{flex:1;min-height:0;background:#222a30}footer{font-size:13px;color:#bcd1da}a{color:#78e3ce}#msg{color:#ffda92}
+</style>
+<header><strong>Radiküler kist · 051</strong><button id="av" aria-pressed="true">AVIF</button><button id="jpg" aria-pressed="false">JPEG</button><button id="home">Sığdır</button></header>
+<div id="slide"></div>
+<footer><span id="msg">AVIF yükleniyor…</span><span id="stats"></span><span>Q40 · Hız 3 · 4:2:0 · Deneme</span><a href="../gallery-051/">Orijinal slayt</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/openseadragon/4.1.0/openseadragon.min.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+const view=OpenSeadragon({id:'slide',showNavigationControl:false,maxZoomPixelRatio:3,animationTime:.35,blendTime:0});
+let active='avif',loaded={},pending={};
+function switchTo(fmt){
+ active=fmt;
+ el('av').setAttribute('aria-pressed',fmt==='avif');
+ el('jpg').setAttribute('aria-pressed',fmt==='jpeg');
+ el('msg').textContent=fmt.toUpperCase()+' yükleniyor…';
+ if(loaded[fmt]){
+  for(const [key,item] of Object.entries(loaded)) item.setOpacity(key===fmt?1:0);
+  el('msg').textContent=fmt.toUpperCase();
+  return;
+ }
+ if(pending[fmt])return;
+ pending[fmt]=true;
+ view.addTiledImage({tileSource:{width:29952,height:27456,tileSize:254,tileOverlap:1,minLevel:0,maxLevel:15,
+ getTileUrl:(z,x,y)=>(fmt==='avif'?'./':'../gallery-051/')+'slide_files/'+z+'/'+x+'_'+y+'.'+fmt},
+ opacity:0,success:e=>{loaded[fmt]=e.item;if(active===fmt)switchTo(fmt)},
+ error:()=>{pending[fmt]=false;el('msg').textContent='Kaynak açılamadı.'}});
+}
+view.addHandler('tile-load-failed',e=>{if(e.tiledImage===loaded[active])el('msg').textContent=active.toUpperCase()+' karo hatası. Diğer biçimi deneyin.'});
+el('home').onclick=()=>view.viewport.goHome();
+el('av').onclick=()=>switchTo('avif');el('jpg').onclick=()=>switchTo('jpeg');
+switchTo('avif');
+fetch('stats.json').then(r=>r.json()).then(s=>{el('stats').textContent=s.count.toLocaleString('tr-TR')+' karo · JPEG '+(s.jpeg/1048576).toFixed(1)+' MiB · AVIF '+(s.avif/1048576).toFixed(1)+' MiB · Fark '+((s.avif/s.jpeg-1)*100).toFixed(1)+'% · '+s.seconds+' sn'});
+</script></html>
